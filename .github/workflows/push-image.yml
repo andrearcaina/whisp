@@ -69,8 +69,8 @@ jobs:
               uses: docker/login-action@v3
               with:
                   registry: ghcr.io
-                  username: andrearcaina
-                  password: ${{ secrets.WHISP_GHCR_PAT }}
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Build and push image
               uses: docker/build-push-action@v6

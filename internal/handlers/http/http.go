@@ -5,6 +5,8 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"strconv"
+	"time"
 
 	"github.com/andrearcaina/whisp/internal/db"
 	"github.com/andrearcaina/whisp/internal/db/generated"
@@ -43,8 +45,9 @@ func (h *Handler) NewRouter() *gin.Engine {
 	h.router.GET("/ws", h.serveWs)
 
 	h.router.GET("/api/messages", h.listMessages)
-	h.router.GET("/api/klipy/gifs/:search", h.listKlipyGifs)
-	h.router.GET("/api/klipy/gifs/:search/:limit", h.listKlipyGifs) // limit is optional
+	klipyRateLimit := middleware.RateLimitByClientIP(30, time.Minute)
+	h.router.GET("/api/klipy/gifs/:search", klipyRateLimit, h.listKlipyGifs)
+	h.router.GET("/api/klipy/gifs/:search/:limit", klipyRateLimit, h.listKlipyGifs) // limit is optional
 
 	return h.router
 }
@@ -111,6 +114,12 @@ func (h *Handler) listKlipyGifs(c *gin.Context) {
 	limit := c.Param("limit")
 	if limit == "" {
 		limit = "20"
+	} else {
+		parsedLimit, err := strconv.Atoi(limit)
+		if err != nil || parsedLimit < 1 || parsedLimit > 50 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be between 1 and 50"})
+			return
+		}
 	}
 
 	// properly encode the search parameter to handle spaces and special characters
